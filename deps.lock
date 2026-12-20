@@ -1,0 +1,9 @@
+# ybase's dependencies when it is built alone (its CI, its own development); in an application the application's
+# copies are used (CMakeLists.txt). One line each: name, where, the commit.
+#
+# The vendored C libraries come from ycode's third_party/ at this commit, so there is one copy of each, the same bytes
+# ycode ships: libuv 1.53.0 with patches/libuv-1.53.0-ycode.patch, yyjson 0.13.0, XZ Embedded v2024-12-30, Wuffs 0.4
+# (the declarations; its code is in libghostty-vt's prebuilt libraries), libghostty-vt.
+ycode https://github.com/yaibest/ycode.git 504c49355541c70517f4a19bbcc9862e7b04b933
+# stb_image_write.h (v1.16, public domain) from CUI's third_party/ at the commit that ycode pins
+cui https://github.com/yaibest/CUI.git d9a42be74fbe786660320a65f5aa5d76c6886884

@@ -1,0 +1,59 @@
+--- a/include/uv.h
++++ b/include/uv.h
+@@ -1189,6 +1189,12 @@
+   UV_PROCESS_PRIVATE_FIELDS
+ };
+ 
++#ifdef _WIN32
++/* ycode's change (docs/structure.md): the next uv_spawn with UV_PROCESS_DETACHED (on the thread that calls this)
++ * assigns its process to this job object while it is still suspended, so nothing it starts escapes the job. NULL:
++ * none. Used once, then cleared. */
++UV_EXTERN void uv_win_spawn_job(void* job);
++#endif
+ UV_EXTERN int uv_spawn(uv_loop_t* loop,
+                        uv_process_t* handle,
+                        const uv_process_options_t* options);
+--- a/src/win/process.c
++++ b/src/win/process.c
+@@ -894,7 +894,14 @@
+ 
+   uv__handle_close(handle);
+ }
++
+ 
++/* ycode's change: a job for the next detached spawn (uv.h); the loop thread's own (one spawn at a time there) */
++static HANDLE uv__next_spawn_job;
++
++void uv_win_spawn_job(void* job) {
++  uv__next_spawn_job = (HANDLE) job;
++}
+ 
+ int uv_spawn(uv_loop_t* loop,
+              uv_process_t* process,
+@@ -1125,7 +1132,14 @@
+      * CreateProcess call fail if we're under job control that doesn't allow
+      * breakaway.
+      */
+-    process_flags |= DETACHED_PROCESS | CREATE_NEW_PROCESS_GROUP;
++    /* ycode's change: DETACHED_PROCESS conflicts with CREATE_NO_WINDOW and leaves
++     * the child with no console at all, so Windows pops open a visible console
++     * window for any console grandchild (e.g. npm's node.exe spawning codex.exe).
++     * When CREATE_NO_WINDOW is set, keep it so the child gets a hidden console
++     * that its subprocesses inherit. */
++    if (!(process_flags & CREATE_NO_WINDOW))
++      process_flags |= DETACHED_PROCESS;
++    process_flags |= CREATE_NEW_PROCESS_GROUP;
+     process_flags |= CREATE_SUSPENDED;
+   }
+ 
+@@ -1166,6 +1180,10 @@
+     }
+   }
+ 
++  if (uv__next_spawn_job && (process_flags & CREATE_SUSPENDED)) {   /* ycode's change: before it runs */
++    AssignProcessToJobObject(uv__next_spawn_job, info.hProcess);
++  }
++
+   if (process_flags & CREATE_SUSPENDED) {
+     if (ResumeThread(info.hThread) == ((DWORD)-1)) {
+       err = GetLastError();

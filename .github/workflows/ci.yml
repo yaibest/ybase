@@ -1,0 +1,35 @@
+# Each push and pull request: ybase alone (its dependencies from deps.lock) built and its unit tests run on macOS and
+# Linux with ASan and UBSan, its rules and fuzz seeds checked; Windows cross-built with MinGW-w64 (built, not run).
+name: ci
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  build:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [macos-26, ubuntu-24.04]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Linux dependencies
+        if: runner.os == 'Linux'
+        run: sudo apt-get update && sudo apt-get install -y cmake libx11-dev clang
+      - run: tools/fetch-deps.sh
+      - run: cmake -S . -B build -DCMAKE_BUILD_TYPE=Debug -DYBASE_ASAN=ON
+      - run: cmake --build build -j4
+      - run: build/ybase_unit
+      - run: tools/check-deps.sh
+      - run: tools/fuzz.sh replay
+
+  windows:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - run: sudo apt-get update && sudo apt-get install -y cmake mingw-w64
+      - run: tools/fetch-deps.sh
+      - run: cmake -S . -B build-win -DCMAKE_TOOLCHAIN_FILE=cmake/mingw-x64.cmake -DCMAKE_BUILD_TYPE=Release
+      - run: cmake --build build-win -j4
