@@ -7,6 +7,51 @@
 #include <time.h>
 #include <uv.h>
 
+static void oom(void) {
+    fprintf(stderr, "%s: out of memory\n", YB_APP.id);
+    abort();
+}
+
+void *yb_malloc(size_t n) {
+    void *p = malloc(n ? n : 1);
+    if (!p) oom();
+    return p;
+}
+
+void *yb_calloc(size_t n, size_t size) {
+    void *p = calloc(n ? n : 1, size ? size : 1);
+    if (!p) oom();
+    return p;
+}
+
+void *yb_realloc(void *p, size_t n) {
+    void *q = realloc(p, n ? n : 1);
+    if (!q) oom();
+    return q;
+}
+
+/* (from YRemote's base/util.c, 2026-12-20) */
+bool yb_utf8_valid(const char *s, size_t len) {
+    const unsigned char *p = (const unsigned char *)s;
+    size_t i = 0;
+    while (i < len) {
+        unsigned c = p[i];
+        if (!c) return false;
+        int n = c < 0x80 ? 0 : (c & 0xE0) == 0xC0 ? 1 : (c & 0xF0) == 0xE0 ? 2 : (c & 0xF8) == 0xF0 ? 3 : -1;
+        if (n < 0 || (n == 1 && c < 0xC2) || (n == 3 && c > 0xF4)) return false;
+        if ((size_t)n > len - i - 1) return false;   /* (the continuation bytes are not all there) */
+        unsigned cp = n ? c & (0x3F >> n) : c;
+        for (int k = 1; k <= n; k++) {
+            if ((p[i + (size_t)k] & 0xC0) != 0x80) return false;
+            cp = cp << 6 | (p[i + (size_t)k] & 0x3F);
+        }
+        if ((n == 2 && cp < 0x800) || (n == 3 && (cp < 0x10000 || cp > 0x10FFFF)) || (cp >= 0xD800 && cp <= 0xDFFF))
+            return false;
+        i += (size_t)n + 1;
+    }
+    return true;
+}
+
 char *yb_strdup(const char *s) { return s ? yb_strndup(s, strlen(s)) : NULL; }
 
 char *yb_strndup(const char *s, size_t n) {

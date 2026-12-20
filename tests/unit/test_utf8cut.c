@@ -39,4 +39,14 @@ void test_utf8cut(void) {
     CHECK(yb_clean_line(l, sizeof l, "\xe4\xb8\x80\xe4\xba\x8c\xe4\xb8\x89", 9, 100) == 6 && !strcmp(l, "\xe4\xb8\x80\xe4\xba\x8c"));   /* cap 8: two */
     CHECK(yb_clean_line(l, sizeof l, "\xe4\xb8\x80\xe4\xba\x8c", 6, 4) == 3);   /* max 4: one */
     CHECK(yb_clean_line(l, sizeof l, NULL, 5, 100) == 0 && !l[0]);
+    /* yb_utf8_valid: well formed or not */
+    CHECK(yb_utf8_valid("a\xc3\xa9\xe4\xb8\xad\xf0\x9f\x98\x80", 10) && yb_utf8_valid("", 0));
+    CHECK(!yb_utf8_valid("\xc0\xaf", 2) && !yb_utf8_valid("\xed\xa0\x80", 3) && !yb_utf8_valid("a\0b", 3));
+    CHECK(!yb_utf8_valid("\xe4\xb8", 2) && !yb_utf8_valid("\xf5\x80\x80\x80", 4));
+    char *m = yb_malloc(0), *c = yb_calloc(0, 4);
+    CHECK(m && c && !c[0]);
+    m = yb_realloc(m, 64);
+    CHECK(m != NULL);
+    free(m);
+    free(c);
 }

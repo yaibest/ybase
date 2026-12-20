@@ -27,6 +27,12 @@ size_t yb_utf8_ceil(const char *s, size_t len, size_t at);   /* at, or past it t
  * bytes, cut at a character; control characters (C0, DEL) as spaces. The length written. */
 size_t yb_clean_line(char *out, size_t cap, const char *in, size_t len, size_t max);
 size_t yb_utf8_trim(const char *s, size_t len);   /* len without an unfinished character at the end */
+bool yb_utf8_valid(const char *s, size_t len);    /* well formed UTF-8 (no overlong form, surrogate or NUL) */
+/* malloc, calloc, realloc that never return NULL: a small allocation failing is fatal (CLAUDE.md), so it stops with a
+ * message naming the program; 0 bytes asked are 1. Large ones (files, pictures) use malloc and degrade instead */
+void *yb_malloc(size_t n);
+void *yb_calloc(size_t n, size_t size);
+void *yb_realloc(void *p, size_t n);
 /* snprintf, and an unfinished character at the end of what was written (the buffer full, or a "%.*s" cut short) taken
  * off. Returns snprintf's count, or the shorter length when one was taken off and the output fitted (so `w += ` holds) */
 int yb_snprintf(char *buf, size_t cap, const char *fmt, ...) YB_PRINTF_FMT(3, 4);

@@ -2,6 +2,11 @@
 
 0.x: a minor version may change the interface; every such change is listed here.
 
+## 0.2.0 (2026-12-20)
+
+- `yb_malloc`, `yb_calloc`, `yb_realloc`: never NULL (a small allocation failing stops the program, naming it);
+  `yb_utf8_valid`. From YRemote's base, which now uses ybase's.
+
 ## 0.1.0 (2026-12-20)
 
 - Taken out of ycode (its `src/base`, `src/os`, `src/text`, `src/syntax`, `src/media`, `src/diagram`), every name
