@@ -9,6 +9,7 @@ The headless base of ycode and YRemote: plain C99, no UI library, Apache-2.0.
 | `ysyntax` | `src/syntax/`: the languages, the lexer and highlighter, definitions, symbols, scopes, light lint, suggestions | `ytext`, yyjson |
 | `ydiagram` | `src/diagram/`: Mermaid diagrams parsed and laid out into scenes | `ybase` |
 | `ymedia` | `src/media/`: PNG / JPEG decoding (Wuffs), PNG writing, `.xz` | `ybase`, XZ Embedded, Wuffs, stb_image_write |
+| `yos_files` | `src/os/fs.c`: the one way to the disk (atomic writes, Windows' paths); all a phone builds of `src/os/` | `ybase`, libuv |
 | `yos` | `src/os/`, a program with no window: processes, PTYs, the login shell's environment, files, HTTP and WebSocket (the system's), the scheduler's lanes, the trash, a resident process, self-update | `ybase`, libuv |
 | `yos_desktop` | `src/os/`, a window's side: waking the UI thread, system fonts, mapped files, locale, notifications, start at login, the menu bar | `yos` |
 

@@ -76,10 +76,19 @@ if(YBASE_XZ AND YBASE_WUFFS_INCLUDE AND YBASE_STB_INCLUDE)
     target_link_libraries(ymedia PUBLIC ybase ${YBASE_XZ} ${YBASE_WUFFS_LINK})
 endif()
 
+# a phone (Android, iOS) builds only yos_files: the phone apps' library uses the file system and no more
+set(YBASE_PHONE OFF)
+if(CMAKE_SYSTEM_NAME MATCHES "Android|iOS")
+    set(YBASE_PHONE ON)
+endif()
+# yos_files: os/fs.c alone, the one way to the disk (atomic writes, Windows' paths), which even a phone's library needs
+ybase_lib(yos_files ${S}/os/fs.c)
+target_link_libraries(yos_files PUBLIC ybase uv_a)
+
 # os: what differs per platform. yos is what a program with no window needs (commands, PTYs, the login shell's
 # environment, files, the network, the scheduler, the trash, a resident process); yos_desktop the window's side (waking
 # the UI thread, the system's fonts, mapped files, the locale, notifications, starting at login, the menu bar).
-set(YB_OS ${S}/os/sched.c ${S}/os/fs.c ${S}/os/machine.c ${S}/os/env.c ${S}/os/proc.c ${S}/os/trash_test.c ${S}/os/http.c ${S}/os/http_curl.c ${S}/os/memzone.c)
+set(YB_OS ${S}/os/sched.c ${S}/os/machine.c ${S}/os/env.c ${S}/os/proc.c ${S}/os/trash_test.c ${S}/os/http.c ${S}/os/http_curl.c ${S}/os/memzone.c)
 set(YB_OS_DESKTOP ${S}/os/sysfont_lang.c)
 if(WIN32)
     list(APPEND YB_OS ${S}/os/win32.c ${S}/os/volumes_win.c ${S}/os/http_win.c ${S}/os/wss_win.c ${S}/os/proc_win.c ${S}/os/pty_win.c
@@ -92,7 +101,7 @@ elseif(APPLE)
     list(APPEND YB_OS_DESKTOP ${S}/os/wake_mac.m ${S}/os/sysfont_mac.c ${S}/os/filemap_posix.c ${S}/os/locale_mac.c ${S}/os/notify_mac.m
          ${S}/os/autostart_posix.c ${S}/os/menubar_mac.m)
     set_source_files_properties(${S}/os/http_mac.m ${S}/os/wss_mac.m ${S}/os/menubar_mac.m PROPERTIES COMPILE_FLAGS "-fobjc-arc")
-else()
+elseif(NOT YBASE_PHONE)
     list(APPEND YB_OS ${S}/os/proc_posix.c ${S}/os/volumes_posix.c ${S}/os/pty_posix.c ${S}/os/trash_posix.c ${S}/os/daemon_posix.c
          ${S}/os/selfupdate_posix.c ${S}/os/perms_other.c ${S}/os/copy_posix.c ${S}/os/memzone_posix.c)
     option(YBASE_X11 "Wake the UI thread through X11 (else wake_other.c)" ON)
@@ -104,8 +113,11 @@ else()
     list(APPEND YB_OS_DESKTOP ${S}/os/sysfont_fc.c ${S}/os/filemap_posix.c ${S}/os/locale_posix.c ${S}/os/notify_other.c
          ${S}/os/autostart_posix.c ${S}/os/menubar_other.c)
 endif()
+if(YBASE_PHONE)
+    return()   # (no yos, no yos_desktop, no tests)
+endif()
 ybase_lib(yos ${YB_OS})
-target_link_libraries(yos PUBLIC ybase uv_a)
+target_link_libraries(yos PUBLIC yos_files ybase uv_a)
 ybase_lib(yos_desktop ${YB_OS_DESKTOP})
 target_link_libraries(yos_desktop PUBLIC yos)
 if(APPLE)
@@ -122,7 +134,7 @@ else()
     endif()
 endif()
 if(YBASE_LINK_OPTIONS)
-    foreach(t ybase ytext ysyntax ydiagram yos yos_desktop)
+    foreach(t ybase ytext ysyntax ydiagram yos_files yos yos_desktop)
         target_link_options(${t} INTERFACE ${YBASE_LINK_OPTIONS})
     endforeach()
 endif()
