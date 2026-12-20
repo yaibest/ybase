@@ -2,6 +2,12 @@
 
 0.x: a minor version may change the interface; every such change is listed here.
 
+## 0.4.0 (2026-12-20)
+
+- `text/docsync.h`: a text and its file changing on disk (`yb_sync_apply`: one undoable step, the selection kept;
+  `yb_sync_merge`: with unsaved edits, a three-way merge of what does not touch them). From ycode's editor, on ybase's
+  `text/linediff.h` (the same diff as CUI's). `test_docsync`, `fuzz_docsync`.
+
 ## 0.3.0 (2026-12-20)
 
 - From ycode's core: `os/net.h` (the network host: one queue, limits per host, proxies, redirects, streaming with credit;

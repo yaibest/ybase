@@ -79,4 +79,6 @@ void test_mindmap(void);
 void test_mermaid(void);
 void test_sched(void);   /* last: it shuts the lanes down */
 
+void test_docsync(void);
+
 #endif

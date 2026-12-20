@@ -32,6 +32,7 @@ int main(void) {
     RUN(test_syntax);
     RUN(test_synlang);
     RUN(test_text);
+    RUN(test_docsync);
     RUN(test_fuzzy);
     RUN(test_media);
     RUN(test_mindmap);
