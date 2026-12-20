@@ -10,6 +10,7 @@ typedef struct {
     const char *env;       /* "YCODE_": the prefix of its environment variables (YCODE_DATA_DIR ...) */
     const char *home;      /* ".ycode": its data folder in the home folder (yb_data_dir) */
     const char *bundle;    /* "dev.ycode": the reverse-DNS prefix (macOS LaunchAgents) */
+    const char *version;   /* "0.9.0+be7b356": what it says it is (the User-Agent of os/net.h, os/ws.h) */
 } yb_app_info;
 
 extern const yb_app_info YB_APP;

@@ -88,7 +88,7 @@ target_link_libraries(yos_files PUBLIC ybase uv_a)
 # os: what differs per platform. yos is what a program with no window needs (commands, PTYs, the login shell's
 # environment, files, the network, the scheduler, the trash, a resident process); yos_desktop the window's side (waking
 # the UI thread, the system's fonts, mapped files, the locale, notifications, starting at login, the menu bar).
-set(YB_OS ${S}/os/sched.c ${S}/os/machine.c ${S}/os/env.c ${S}/os/proc.c ${S}/os/trash_test.c ${S}/os/http.c ${S}/os/http_curl.c ${S}/os/memzone.c)
+set(YB_OS ${S}/os/sched.c ${S}/os/net.c ${S}/os/ws.c ${S}/os/machine.c ${S}/os/env.c ${S}/os/proc.c ${S}/os/trash_test.c ${S}/os/http.c ${S}/os/http_curl.c ${S}/os/memzone.c)
 set(YB_OS_DESKTOP ${S}/os/sysfont_lang.c)
 if(WIN32)
     list(APPEND YB_OS ${S}/os/win32.c ${S}/os/volumes_win.c ${S}/os/http_win.c ${S}/os/wss_win.c ${S}/os/proc_win.c ${S}/os/pty_win.c

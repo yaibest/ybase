@@ -8,6 +8,10 @@
 
 /* an argument of a core message (yc_t) that is itself a message id: "\x0e" + the id, translated by the UI too
  * (yc_tr_core), as os/fs.h's reasons ("could not make the folder X: <no permission>") */
+/* Text for people, sent as an id the program's client turns into its language (ycode: proto/msg.h's YC_T and yc_t are
+ * these): YB_T("core-net-dns") a literal, yb_t(id, a, b) with up to two variables ($a, $b), malloc'd */
+#define YB_T(id) "\x01" id
+char *yb_t(const char *id, const char *a, const char *b);
 #define YB_T_REF "\x0e"
 
 char *yb_strdup(const char *s);                 /* NULL stays NULL */

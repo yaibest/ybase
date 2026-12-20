@@ -7,6 +7,12 @@
 #include <time.h>
 #include <uv.h>
 
+char *yb_t(const char *id, const char *a, const char *b) {
+    if (b) return yb_printf("\x01%s\x1f%s\x1f%s", id, a ? a : "", b);
+    if (a) return yb_printf("\x01%s\x1f%s", id, a);
+    return yb_printf("\x01%s", id);
+}
+
 static void oom(void) {
     fprintf(stderr, "%s: out of memory\n", YB_APP.id);
     abort();

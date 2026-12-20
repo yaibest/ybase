@@ -2,6 +2,15 @@
 
 0.x: a minor version may change the interface; every such change is listed here.
 
+## 0.3.0 (2026-12-20)
+
+- From ycode's core: `os/net.h` (the network host: one queue, limits per host, proxies, redirects, streaming with credit;
+  `yb_net_setup(loop, lane)` takes the scheduler's lane for its file work), `os/ws.h` (WebSocket on it), `text/sse.h`
+  (server-sent events, pure). Its words are ids (`YB_T("core-net-dns")`), the User-Agent `<YB_APP.id>/<YB_APP.version>`.
+- `YB_T` / `yb_t`: text for people as an id and up to two variables, which the program's client translates.
+- `yb_app_info.version` (a new last field: every `YB_APP` gives it).
+- `fuzz_sse`. (`net` and `ws` are tested by ycode's `test_net`, against its mock server.)
+
 ## 0.2.0 (2026-12-20)
 
 - `yb_malloc`, `yb_calloc`, `yb_realloc`: never NULL (a small allocation failing stops the program, naming it);
