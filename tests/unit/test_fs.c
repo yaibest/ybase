@@ -18,6 +18,9 @@ static bool put(const char *path, const char *text) {
     return yb_fs_write_file(path, text, strlen(text), YB_FS_FILE_SHARED, NULL);
 }
 
+static int nwatched;
+static void watched(const char *path) { nwatched += path != NULL; }
+
 static int count_temps(const char *dir) {   /* yb_fs_write_atomic's ".ybase-xxxxxxxx" left in dir */
     uv_fs_t req;
     int n = 0;
@@ -79,6 +82,10 @@ static void t_write(const char *root) {
     chmod(p, 0640);
     CHECK(yb_fs_write_atomic(p, "two", 3, YB_FS_FILE_SHARED, NULL) && mode_of(p) == 0640);   /* an existing file's kept */
     CHECK(yb_fs_write_atomic(p, "two", 3, YB_FS_FILE_PRIVATE, NULL) && mode_of(p) == 0600);  /* a private one made private */
+    yb_fs_write_watch = watched;   /* each write said to the program's check, the unsynced one the same otherwise */
+    CHECK(yb_fs_write_atomic_nosync(p, "two!", 4, YB_FS_FILE_PRIVATE, NULL) && mode_of(p) == 0600 && nwatched == 1);
+    CHECK(yb_fs_write_atomic(p, "two", 3, YB_FS_FILE_PRIVATE, NULL) && nwatched == 2);
+    yb_fs_write_watch = NULL;
     char *q = at(root, "shared.txt");
     CHECK(yb_fs_write_atomic(q, "s", 1, YB_FS_FILE_SHARED, NULL) && (mode_of(q) & 0600) == 0600);
     free(q);

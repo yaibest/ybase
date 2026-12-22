@@ -140,12 +140,10 @@ bool yb_fs_mkdirs(const char *path, int mode, int *err) {
     return fail(err, sized(path, e));
 }
 
-bool yb_fs_write_atomic(const char *path, const void *data, size_t n, int new_mode, int *err) {
-    yb_fs_part one = { data, n };
-    return yb_fs_write_atomic_parts(path, &one, 1, new_mode, err);
-}
+void (*yb_fs_write_watch)(const char *path);
 
-bool yb_fs_write_atomic_parts(const char *path, const yb_fs_part *parts, int nparts, int new_mode, int *err) {
+static bool write_whole(const char *path, const yb_fs_part *parts, int nparts, int new_mode, bool sync, int *err) {
+    if (yb_fs_write_watch) yb_fs_write_watch(path);
     uv_fs_t req;
     char *real = NULL;
     if (uv_fs_realpath(NULL, &req, path, NULL) == 0 && req.ptr) real = yb_strdup(req.ptr);
@@ -175,7 +173,7 @@ bool yb_fs_write_atomic_parts(const char *path, const yb_fs_part *parts, int npa
                 if (w < 0) e = w; else if (w == 0) e = UV_EIO; else at += (size_t)w;
             }
         }
-        if (!e) { e = uv_fs_fsync(NULL, &req, fd, NULL); uv_fs_req_cleanup(&req); }
+        if (!e && sync) { e = uv_fs_fsync(NULL, &req, fd, NULL); uv_fs_req_cleanup(&req); }
         int c = uv_fs_close(NULL, &req, fd, NULL);
         uv_fs_req_cleanup(&req);
         if (!e) e = c;
@@ -188,7 +186,22 @@ bool yb_fs_write_atomic_parts(const char *path, const yb_fs_part *parts, int npa
     return fail(err, sized(path, e));
 }
 
+bool yb_fs_write_atomic_parts(const char *path, const yb_fs_part *parts, int nparts, int new_mode, int *err) {
+    return write_whole(path, parts, nparts, new_mode, true, err);
+}
+
+bool yb_fs_write_atomic(const char *path, const void *data, size_t n, int new_mode, int *err) {
+    yb_fs_part one = { data, n };
+    return write_whole(path, &one, 1, new_mode, true, err);
+}
+
+bool yb_fs_write_atomic_nosync(const char *path, const void *data, size_t n, int new_mode, int *err) {
+    yb_fs_part one = { data, n };
+    return write_whole(path, &one, 1, new_mode, false, err);
+}
+
 bool yb_fs_write_file(const char *path, const void *data, size_t n, int mode, int *err) {
+    if (yb_fs_write_watch) yb_fs_write_watch(path);
     uv_fs_t req;
     int fd = uv_fs_open(NULL, &req, path, UV_FS_O_WRONLY | UV_FS_O_CREAT | UV_FS_O_TRUNC, mode, NULL);
     uv_fs_req_cleanup(&req);

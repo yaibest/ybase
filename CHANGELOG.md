@@ -2,6 +2,11 @@
 
 0.x: a minor version may change the interface; every such change is listed here.
 
+## 0.5.0 (2026-12-23)
+
+- `yb_fs_write_atomic_nosync`: whole or as it was for whoever reads it, not synced (a file made again before each use).
+- `yb_fs_write_watch`: a program's check before each write, for its debug builds (ycode: no write on its loop).
+
 ## 0.4.0 (2026-12-20)
 
 - `text/docsync.h`: a text and its file changing on disk (`yb_sync_apply`: one undoable step, the selection kept;
