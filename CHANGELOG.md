@@ -2,6 +2,12 @@
 
 0.x: a minor version may change the interface; every such change is listed here.
 
+## 0.5.1 (2026-12-23)
+
+- `yb_trash` on Windows: a file where there is no Recycle Bin (a network drive, the bin off or too small) stays where it
+  is, with the reason `core-trash-no-bin`; the shell deleted it for good and said "done". IFileOperation instead of
+  SHFileOperation (links ole32, uuid). A program that shows ybase's reasons needs words for the new id.
+
 ## 0.5.0 (2026-12-23)
 
 - `yb_fs_write_atomic_nosync`: whole or as it was for whoever reads it, not synced (a file made again before each use).
