@@ -2,6 +2,12 @@
 
 0.x: a minor version may change the interface; every such change is listed here.
 
+## 0.4.1 (2026-12-23)
+
+- `os/pty_win.c`: what a program wrote just before it ended is no longer lost (the console was closed and its last
+  output dropped); `yb_pty_close` between a program's end and `on_exit` no longer leaves the handlers in place (they
+  were called after it, with a `u` the caller may have freed).
+
 ## 0.4.0 (2026-12-20)
 
 - `text/docsync.h`: a text and its file changing on disk (`yb_sync_apply`: one undoable step, the selection kept;
