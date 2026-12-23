@@ -68,6 +68,7 @@ void test_gitpath(void);
 void test_envfile(void);
 void test_utf8cut(void);
 void test_csv(void);
+void test_mdedit(void);
 void test_proc_speed(void);
 void test_fs(void);
 void test_path_user(void);

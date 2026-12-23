@@ -2,6 +2,15 @@
 
 0.x: a minor version may change the interface; every such change is listed here.
 
+## 0.6.0 (2026-12-23)
+
+- `text/mdedit.h`: writing Markdown, a key or a command as one change of the text: Return, Shift+Return, Backspace, Delete and
+  Tab in lists, quotes, headings and fenced code (`yb_md_enter`, `yb_md_break`, `yb_md_backspace`, `yb_md_delete`,
+  `yb_md_shift`), shorthands typed (`yb_md_typed`), marks around words, links, lines made headings and items (`yb_md_toggle`,
+  `yb_md_link`, `yb_md_lines`, `yb_md_tick`), blocks put in; `yb_md_plain`, Markdown as plain words.
+- `text/mdcells.h`: a table edited by cell: Tab and Return's steps, rows, columns, alignment, a spreadsheet's cells as a table.
+  `test_mdedit`, `fuzz_mdedit`.
+
 ## 0.5.1 (2026-12-23)
 
 - `yb_trash` on Windows: a file where there is no Recycle Bin (a network drive, the bin off or too small) stays where it

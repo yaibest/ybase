@@ -57,6 +57,7 @@ int main(void) {
     RUN(test_envfile);
     RUN(test_utf8cut);
     RUN(test_csv);
+    RUN(test_mdedit);
     RUN(test_proc_speed);
     RUN(test_fs);
     RUN(test_path_user);
