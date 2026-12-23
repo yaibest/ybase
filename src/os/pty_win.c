@@ -42,7 +42,8 @@ struct yb_pty {
     chunk *in_head, *in_tail;     /* under lock: input for the writer, in_bytes of it (at most YB_PTY_INPUT_MAX) */
     size_t in_bytes;
     bool in_stop;                 /* under lock: the writer ends */
-    bool eof, exited, closing, finished;
+    bool eof, exited, closing, finished;   /* closing: yb_pty_close was called; */
+    bool ending;                /* the console is being closed (by that, or its program ended): its last output still comes */
     bool stuck;                   /* a reader or writer thread did not end in time: p (its lock, its input) is never freed */
     bool paused;                  /* under lock: the reader stops (yb_pty_pause); never while ending, ConPTY must be drained */
     bool command;                 /* a command line run (a run configuration): busy while it runs */
@@ -183,12 +184,12 @@ static void on_async(uv_async_t *a) {
     uv_mutex_unlock(&p->lock);
     for (chunk *c = list, *n; c; c = n) {
         n = c->next;
-        if (p->h.on_data && !p->closing) p->h.on_data(p, c->data, c->len, p->u);
+        if (p->h.on_data) p->h.on_data(p, c->data, c->len, p->u);
         free(c);
     }
-    if (exited && !p->closing) {
-        /* the shell is gone: close the console, the reader then sees EOF */
-        p->closing = true;
+    if (exited && !p->ending) {
+        /* the shell is gone: close the console, which writes what it had not yet; the reader then sees EOF */
+        p->ending = true;
         HANDLE t = CreateThread(NULL, 0, closer_main, p->pc, 0, NULL);
         if (t) CloseHandle(t);
     }
@@ -329,7 +330,7 @@ bool yb_pty_write(yb_pty *p, const char *data, size_t len) {
 }
 
 void yb_pty_resize(yb_pty *p, int cols, int rows) {
-    if (!p || p->closing || cols <= 0 || rows <= 0) return;
+    if (!p || p->ending || cols <= 0 || rows <= 0) return;
     COORD size = { (SHORT)cols, (SHORT)rows };
     p_resize(p->pc, size);
 }
@@ -343,6 +344,8 @@ void yb_pty_close(yb_pty *p) {
     unpause(p);   /* ClosePseudoConsole waits for the output to be read */
     uv_mutex_unlock(&p->lock);
     if (p->job) TerminateJobObject(p->job, 1);
+    if (p->ending) return;   /* (its program ended just before) */
+    p->ending = true;
     HANDLE t = CreateThread(NULL, 0, closer_main, p->pc, 0, NULL);
     if (t) CloseHandle(t);
 }

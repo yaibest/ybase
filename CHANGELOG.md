@@ -12,6 +12,12 @@
   `test_mdedit`, `fuzz_mdedit`.
 - `text/mdhtml.h`: HTML from the clipboard as Markdown (`yb_md_from_html`; translated from Winc). `test_mdhtml`, `fuzz_mdhtml`.
 
+## 0.5.2 (2026-12-23)
+
+- `os/pty_win.c`: what a program wrote just before it ended is no longer lost (the console was closed and its last
+  output dropped); `yb_pty_close` between a program's end and `on_exit` no longer leaves the handlers in place (they
+  were called after it, with a `u` the caller may have freed).
+
 ## 0.5.1 (2026-12-23)
 
 - `yb_trash` on Windows: a file where there is no Recycle Bin (a network drive, the bin off or too small) stays where it
