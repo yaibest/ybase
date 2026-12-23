@@ -256,6 +256,63 @@ bool yb_md_tick(const yb_text *t, size_t from, size_t anchor, size_t caret, yb_m
     return true;
 }
 
+/* the opening line of the fence `at` is in, into buf: its marks begin at *mark, the language is buf[*a, *b); false: in none */
+static bool fence_info(const yb_text *t, size_t from, size_t at, yb_md_block *f, char *buf, size_t *mark, size_t *a, size_t *b, size_t *end) {
+    yb_md_block_at(t, from, yb_text_line_of(t, at), f);
+    if (f->kind != YB_MD_FENCED) return false;
+    size_t n = yb_md_head(t, f->first, buf);
+    while (n && (buf[n - 1] == '\r' || buf[n - 1] == ' ' || buf[n - 1] == '\t')) n--;
+    yb_md_prefix p = yb_md_parse(buf, n);
+    size_t i = p.rest;
+    while (i < n && (buf[i] == ' ' || buf[i] == '\t')) i++;
+    *mark = i;
+    if (i >= n || (buf[i] != '`' && buf[i] != '~')) return false;
+    while (i < n && buf[i] == buf[*mark]) i++;
+    while (i < n && (buf[i] == ' ' || buf[i] == '\t')) i++;
+    *a = i;
+    while (i < n && buf[i] != ' ' && buf[i] != '\t') i++;
+    *b = i;
+    *end = n;
+    return true;
+}
+
+bool yb_md_language(const yb_text *t, size_t from, size_t at, char *out, size_t cap) {
+    yb_md_block f;
+    char buf[YB_MD_HEAD];
+    size_t mark, a, b, end;
+    if (!fence_info(t, from, at, &f, buf, &mark, &a, &b, &end)) return false;
+    yb_snprintf(out, cap, "%.*s", (int)(b - a), buf + a);
+    return true;
+}
+
+bool yb_md_set_language(const yb_text *t, size_t from, size_t at, const char *lang, yb_md_edit *e) {
+    yb_md_block f;
+    char buf[YB_MD_HEAD];
+    size_t mark, a, b, end, n = strlen(lang);
+    for (size_t i = 0; i < n; i++) if ((unsigned char)lang[i] <= ' ' || lang[i] == '`' || lang[i] == 0x7F) return false;
+    if (n >= YB_MD_HEAD / 4 || !fence_info(t, from, at, &f, buf, &mark, &a, &b, &end)) return false;
+    if (n && lang[0] == buf[mark]) return false;   /* (it would be one more mark of the fence) */
+    if (!n && end > b) { lang = "text"; n = 4; }
+    size_t s = yb_text_line_start(t, f.first), to = s + b, caret = at;
+    if (!n) { a = mark; while (buf[a] == buf[mark] && a < b) a++; }   /* and the spaces before it */
+    if (yb_text_line_of(t, at) == f.first) {
+        size_t last = f.closed ? f.last : f.last + 1;
+        caret = yb_md_line_end(t, f.first);
+        if (f.first + 1 < last) {   /* past what the code's lines have before them: a quote's marks, an item's indent */
+            char l[YB_MD_HEAD];
+            size_t k = 0, ln = yb_md_head(t, f.first + 1, l);
+            while (k < mark && k < ln && (l[k] == ' ' || l[k] == '\t' || l[k] == '>')) k++;
+            caret = yb_text_line_start(t, f.first + 1) + k;
+        }
+    }
+    if (caret < to) caret = to;
+    yb_buf o = { 0 };
+    if (n) yb_buf_append(&o, lang, n);
+    yb_md_set(e, s + a, b - a, &o, 0);
+    e->anchor = e->caret = caret - (b - a) + n;
+    return true;
+}
+
 bool yb_md_block_in(const yb_text *t, size_t from, size_t at, const char *block, yb_md_edit *e) {
     size_t line = yb_text_line_of(t, at), lines = yb_text_lines(t);
     yb_md_block b;

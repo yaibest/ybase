@@ -39,6 +39,7 @@ int LLVMFuzzerTestOneInput(const uint8_t *data, size_t size) {
         else if (op == 31) ok = yb_md_block_in(t, 0, caret, "```\1\n```", &e);
         else if (op < 35) ok = yb_md_step(t, 0, caret, op - 32, &e);
         else if (op < 46) ok = yb_md_table_change(t, 0, caret, op - 35, &e);
+        else { static const char *const L[] = { "", "c++" }; char w[16]; ok = yb_md_language(t, 0, caret, w, sizeof w) && yb_md_set_language(t, 0, caret, L[op & 1], &e); }
         if (!ok) continue;
         size_t n = yb_text_len(t);
         if (e.at > n || e.del > n - e.at || (e.n && !e.ins)) abort();

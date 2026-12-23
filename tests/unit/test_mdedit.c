@@ -5,7 +5,7 @@
 #include "text/mdcells.h"
 #include <string.h>
 
-enum { ENTER, SOURCE, BREAK, BACK, DEL, TAB, UNTAB, TYPED, LEAVE, APPEND, MARK, LINK, LINES, TICK, BLOCK, STEP, TABLE };
+enum { ENTER, SOURCE, BREAK, BACK, DEL, TAB, UNTAB, TYPED, LEAVE, APPEND, MARK, LINK, LINES, TICK, BLOCK, STEP, TABLE, LANG };
 typedef struct { int line, op; const char *text, *want; int k; const char *s; } md_case;   /* want NULL: an ordinary key there */
 #define C(op, ...) { __LINE__, op, __VA_ARGS__ }
 
@@ -28,6 +28,11 @@ static const md_case CASES[] = {
     /* fences */
     C(ENTER, "```rust‸", "```rust\n‸\n```"), C(ENTER, "> ~~~~‸\n后文", "> ~~~~\n> ‸\n> ~~~~\n后文"), C(ENTER, "```‸\n文字\n```js\nx\n```", "```\n‸\n```\n文字\n```js\nx\n```"),
     C(ENTER, "```rust‸\nx\n```", NULL), C(ENTER, "`` `a` ``‸", "`` `a` ``\n\n‸"), C(ENTER, "```c\nint x;‸\n```", NULL), C(ENTER, "- ```‸", "- ```\n  ‸\n  ```"),
+    /* a fence's language */
+    C(LANG, "```\nint‸ x;\n```", "```c\nint‸ x;\n```", 0, "c"), C(LANG, "```js title\nx‸\n```", "```rust title\nx‸\n```", 0, "rust"), C(LANG, "```js title\nx‸\n```", "```text title\nx‸\n```", 0, ""),
+    C(LANG, "``` js\nx‸\n```", "```\nx‸\n```", 0, ""), C(LANG, "```js\n‸\n```", "```\n‸\n```", 0, ""), C(LANG, "```j‸s\nx\n```", "```c++\n‸x\n```", 0, "c++"), C(LANG, "```‸\n```", "```go‸\n```", 0, "go"),
+    C(LANG, "- ~~~‸\n  x\n  ~~~", "- ~~~py\n  ‸x\n  ~~~", 0, "py"), C(LANG, "> ```\n> a‸\n> ```", "> ```c\n> a‸\n> ```", 0, "c"), C(LANG, "> ```‸\n> a\n> ```", "> ```c\n> ‸a\n> ```", 0, "c"),
+    C(LANG, "```\r\na‸\r\n```\r\n", "```c\r\na‸\r\n```\r\n", 0, "c"), C(LANG, "word‸s", NULL, 0, "c"), C(LANG, "```\n‸\n```", NULL, 0, "a b"), C(LANG, "~~~\n‸\n~~~", NULL, 0, "~a"), C(LANG, "```\n‸x", "```c\n‸x", 0, "c"),
     C(ENTER, "    code‸", NULL), C(ENTER, "<div>\nx‸\n</div>", NULL), C(ENTER, "<https://a.b> x‸", "<https://a.b> x\n\n‸"),
     /* the source: lists and quotes only */
     C(SOURCE, "> 引用‸", "> 引用\n> ‸"), C(SOURCE, "- 一‸", "- 一\n- ‸"), C(SOURCE, "段落‸", NULL), C(SOURCE, "- 一\n- ‸\n", "- 一\n‸\n"), C(SOURCE, "> 引用\n> ‸", "> 引用\n\n‸"),
@@ -125,6 +130,7 @@ static void run_case(const md_case *c) {
     case TICK: ok = yb_md_tick(t, 0, anchor, caret, &e); break;
     case BLOCK: ok = yb_md_block_in(t, 0, caret, c->s, &e); break;
     case STEP: ok = yb_md_step(t, 0, caret, c->k, &e); break;
+    case LANG: ok = yb_md_set_language(t, 0, caret, c->s, &e); break;
     case TABLE: ok = yb_md_table_change(t, 0, caret, c->k, &e); break;
     }
     if (ok) {
@@ -163,6 +169,10 @@ void test_mdedit(void) {
     free(tab);
     static const char *const NONE[] = { "a\tb", "a\nb", "a\tb\nc", "\tgcc a.c\n\tstrip a.out" };
     for (int i = 0; i < 4; i++) { char *x = yb_md_from_tsv(NONE[i], strlen(NONE[i])); CHECK(!x); free(x); }
+    char lang[8];
+    yb_text *ft = yb_text_new("a\n\n```typescript x\nb\n```\n", 25, false);
+    CHECK(yb_md_language(ft, 0, 20, lang, sizeof lang) && !strcmp(lang, "typescr") && !yb_md_language(ft, 0, 0, lang, sizeof lang));
+    yb_text_free(ft);
     size_t n;
     char *cell = yb_md_cell_text("a|b\nc\\|d", 8, &n);
     CHECK(!strcmp(cell, "a\\|b c\\|d") && n == strlen(cell));

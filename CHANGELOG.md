@@ -7,7 +7,7 @@
 - `text/mdedit.h`: writing Markdown, a key or a command as one change of the text: Return, Shift+Return, Backspace, Delete and
   Tab in lists, quotes, headings and fenced code (`yb_md_enter`, `yb_md_break`, `yb_md_backspace`, `yb_md_delete`,
   `yb_md_shift`), shorthands typed (`yb_md_typed`), marks around words, links, lines made headings and items (`yb_md_toggle`,
-  `yb_md_link`, `yb_md_lines`, `yb_md_tick`), blocks put in; `yb_md_plain`, Markdown as plain words.
+  `yb_md_link`, `yb_md_lines`, `yb_md_tick`), blocks put in; a fence's language (`yb_md_language`, `yb_md_set_language`); `yb_md_plain`, Markdown as plain words.
 - `text/mdcells.h`: a table edited by cell: Tab and Return's steps, rows, columns, alignment, a spreadsheet's cells as a table.
   `test_mdedit`, `fuzz_mdedit`.
 - `text/mdhtml.h`: HTML from the clipboard as Markdown (`yb_md_from_html`; translated from Winc). `test_mdhtml`, `fuzz_mdhtml`.

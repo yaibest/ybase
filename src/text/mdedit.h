@@ -63,6 +63,11 @@ bool yb_md_tick(const yb_text *t, size_t from, size_t anchor, size_t caret, yb_m
 /* a block of its own put in at the caret's line (in its place when it is blank, below it otherwise), blank lines around it.
  * '\1' in block: where the caret goes (its end without one) */
 bool yb_md_block_in(const yb_text *t, size_t from, size_t at, const char *block, yb_md_edit *e);
+/* the fenced code `at` is in: the first word after its opening marks, its language, into out ("" none; cut to cap). false: in
+ * none. And that word made lang (letters, digits, marks, no spaces or `; "" takes it off, and what else was there keeps a
+ * "text" before it). The caret stays by its words; one on the opening line goes into the code */
+bool yb_md_language(const yb_text *t, size_t from, size_t at, char *out, size_t cap);
+bool yb_md_set_language(const yb_text *t, size_t from, size_t at, const char *lang, yb_md_edit *e);
 /* Markdown (n bytes) as plain words: the marks gone, a link's words, a picture's alt text; code as it is. malloc'd */
 char *yb_md_plain(const char *s, size_t n);
 
