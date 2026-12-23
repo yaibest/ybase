@@ -34,5 +34,8 @@ int64_t yb_self_pid(void);
 /* this machine's id (os/machine.c): 32 hex digits, random, made once and kept in the data folder (<data>/machine.id).
  * A client tells by it whether a core is on its own machine (EV_HELLO); the SSH bridge names its environment by it */
 const char *yb_machine_id(void);
+/* what it is made of: the 32 hex digits kept in a file, made once however many processes ask at the same time (the
+ * first to create it is right). Its folder exists already */
+void yb_file_id(const char *path, char id[33]);
 
 #endif

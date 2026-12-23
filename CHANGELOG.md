@@ -2,11 +2,25 @@
 
 0.x: a minor version may change the interface; every such change is listed here.
 
-## 0.4.1 (2026-12-23)
+## 0.5.2 (2026-12-23)
 
 - `os/pty_win.c`: what a program wrote just before it ended is no longer lost (the console was closed and its last
   output dropped); `yb_pty_close` between a program's end and `on_exit` no longer leaves the handlers in place (they
   were called after it, with a `u` the caller may have freed).
+
+## 0.5.1 (2026-12-23)
+
+- `yb_trash` on Windows: a file where there is no Recycle Bin (a network drive, the bin off or too small) stays where it
+  is, with the reason `core-trash-no-bin`; the shell deleted it for good and said "done". IFileOperation instead of
+  SHFileOperation (links ole32, uuid). A program that shows ybase's reasons needs words for the new id.
+
+- `yb_machine_id`: processes starting together agree on it (each made its own, the last one written won). `yb_file_id`,
+  new: an id kept in a file, made once.
+
+## 0.5.0 (2026-12-23)
+
+- `yb_fs_write_atomic_nosync`: whole or as it was for whoever reads it, not synced (a file made again before each use).
+- `yb_fs_write_watch`: a program's check before each write, for its debug builds (ycode: no write on its loop).
 
 ## 0.4.0 (2026-12-20)
 

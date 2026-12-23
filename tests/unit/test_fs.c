@@ -2,6 +2,7 @@
  * them: "C:" and "\" in a path, a junction removed as a link, a read-only file, a file another program holds open */
 #include "unit.h"
 #include "os/fs.h"
+#include "os/daemon.h"   /* yb_file_id */
 #include "base/util.h"
 #include <string.h>
 #include <sys/stat.h>
@@ -17,6 +18,9 @@ static char *at(const char *dir, const char *rel) { return yb_printf("%s/%s", di
 static bool put(const char *path, const char *text) {
     return yb_fs_write_file(path, text, strlen(text), YB_FS_FILE_SHARED, NULL);
 }
+
+static int nwatched;
+static void watched(const char *path) { nwatched += path != NULL; }
 
 static int count_temps(const char *dir) {   /* yb_fs_write_atomic's ".ybase-xxxxxxxx" left in dir */
     uv_fs_t req;
@@ -79,6 +83,10 @@ static void t_write(const char *root) {
     chmod(p, 0640);
     CHECK(yb_fs_write_atomic(p, "two", 3, YB_FS_FILE_SHARED, NULL) && mode_of(p) == 0640);   /* an existing file's kept */
     CHECK(yb_fs_write_atomic(p, "two", 3, YB_FS_FILE_PRIVATE, NULL) && mode_of(p) == 0600);  /* a private one made private */
+    yb_fs_write_watch = watched;   /* each write said to the program's check, the unsynced one the same otherwise */
+    CHECK(yb_fs_write_atomic_nosync(p, "two!", 4, YB_FS_FILE_PRIVATE, NULL) && mode_of(p) == 0600 && nwatched == 1);
+    CHECK(yb_fs_write_atomic(p, "two", 3, YB_FS_FILE_PRIVATE, NULL) && nwatched == 2);
+    yb_fs_write_watch = NULL;
     char *q = at(root, "shared.txt");
     CHECK(yb_fs_write_atomic(q, "s", 1, YB_FS_FILE_SHARED, NULL) && (mode_of(q) & 0600) == 0600);
     free(q);
@@ -226,6 +234,38 @@ static void t_long(const char *root) {   /* design F9: over MAX_PATH (260): made
 }
 #endif
 
+typedef struct { const char *path; uv_barrier_t *go; char id[33]; } asker;
+static void ask_id(void *u) { asker *a = u; uv_barrier_wait(a->go); yb_file_id(a->path, a->id); }
+
+static void t_file_id(const char *tmp) {   /* asked by many at the same time: one id, the file's */
+    char *p = at(tmp, "machine.id");
+    int differ = 0;
+    for (int round = 0; round < 50; round++) {
+        enum { N = 8 };
+        asker a[N];
+        uv_thread_t t[N];
+        uv_barrier_t go;
+        yb_fs_remove(p, NULL);
+        uv_barrier_init(&go, N);
+        for (int i = 0; i < N; i++) { a[i] = (asker){ p, &go, "" }; uv_thread_create(&t[i], ask_id, &a[i]); }
+        for (int i = 0; i < N; i++) uv_thread_join(&t[i]);
+        uv_barrier_destroy(&go);
+        char *kept = yb_fs_read(p, 64, NULL);
+        for (int i = 0; i < N; i++) differ += !kept || strcmp(kept, a[i].id) || strlen(a[i].id) != 32;
+        free(kept);
+    }
+    CHECK(differ == 0);
+    char x[33], y[33];
+    yb_file_id(p, x);
+    CHECK(put(p, "not an id") && (yb_file_id(p, y), strlen(y) == 32) && strcmp(x, y));   /* one that is no id: made again, and kept */
+    yb_file_id(p, x);
+    CHECK(!strcmp(x, y));
+    char *none = at(tmp, "no/such/machine.id");
+    yb_file_id(none, x);   /* nowhere to keep it: an id all the same */
+    CHECK(strlen(x) == 32);
+    free(none); free(p);
+}
+
 void test_fs(void) {
     char tmp[512];
     if (!unit_tmpdir(tmp, sizeof tmp, "ybase-fs")) { CHECK(!"a temporary folder"); return; }
@@ -234,6 +274,7 @@ void test_fs(void) {
     t_rename_remove(tmp);
     t_links(tmp);
     t_sweep(tmp);
+    t_file_id(tmp);
 #ifdef _WIN32
     t_held(tmp);
     t_long(tmp);

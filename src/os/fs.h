@@ -43,10 +43,17 @@ bool yb_fs_mkdir(const char *path, int mode, int *err);
 bool yb_fs_write_atomic(const char *path, const void *data, size_t n, int new_mode, int *err);
 typedef struct { const void *p; size_t n; } yb_fs_part;
 bool yb_fs_write_atomic_parts(const char *path, const yb_fs_part *parts, int nparts, int new_mode, int *err);   /* one after another */
+/* the same, not synced: whole or as it was for whoever reads it, but after a power cut it may be empty. For a file made
+ * again before each use (a session's config), where the sync (4 ms and more on a Mac) buys nothing */
+bool yb_fs_write_atomic_nosync(const char *path, const void *data, size_t n, int new_mode, int *err);
 
 /* a scratch file written straight (truncated, not synced, not renamed): an input handed to a program and removed after
  * (a formatter's, git's stdin). Nobody reads it while it is written; anything kept goes through yb_fs_write_atomic */
 bool yb_fs_write_file(const char *path, const void *data, size_t n, int mode, int *err);
+
+/* a program's check in its debug builds, NULL (the default) none: called before each write above, on the writing thread
+ * (ycode's core: no write on its loop). Set once, before other threads write */
+extern void (*yb_fs_write_watch)(const char *path);
 
 /* from to to, replacing a file there (the C library's on Windows does not). Not across disks (UV_EXDEV) */
 bool yb_fs_rename(const char *from, const char *to, int *err);

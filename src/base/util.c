@@ -135,7 +135,7 @@ void yb_buf_append(yb_buf *b, const char *s, size_t n) {
         b->p = realloc(b->p, c);
         b->cap = c;
     }
-    memcpy(b->p + b->len, s, n);
+    if (n) memcpy(b->p + b->len, s, n);   /* (s may be NULL with nothing to add) */
     b->len += n;
     b->p[b->len] = 0;
 }
