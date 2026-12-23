@@ -2,6 +2,7 @@
  * them: "C:" and "\" in a path, a junction removed as a link, a read-only file, a file another program holds open */
 #include "unit.h"
 #include "os/fs.h"
+#include "os/daemon.h"   /* yb_file_id */
 #include "base/util.h"
 #include <string.h>
 #include <sys/stat.h>
@@ -233,6 +234,38 @@ static void t_long(const char *root) {   /* design F9: over MAX_PATH (260): made
 }
 #endif
 
+typedef struct { const char *path; uv_barrier_t *go; char id[33]; } asker;
+static void ask_id(void *u) { asker *a = u; uv_barrier_wait(a->go); yb_file_id(a->path, a->id); }
+
+static void t_file_id(const char *tmp) {   /* asked by many at the same time: one id, the file's */
+    char *p = at(tmp, "machine.id");
+    int differ = 0;
+    for (int round = 0; round < 50; round++) {
+        enum { N = 8 };
+        asker a[N];
+        uv_thread_t t[N];
+        uv_barrier_t go;
+        yb_fs_remove(p, NULL);
+        uv_barrier_init(&go, N);
+        for (int i = 0; i < N; i++) { a[i] = (asker){ p, &go, "" }; uv_thread_create(&t[i], ask_id, &a[i]); }
+        for (int i = 0; i < N; i++) uv_thread_join(&t[i]);
+        uv_barrier_destroy(&go);
+        char *kept = yb_fs_read(p, 64, NULL);
+        for (int i = 0; i < N; i++) differ += !kept || strcmp(kept, a[i].id) || strlen(a[i].id) != 32;
+        free(kept);
+    }
+    CHECK(differ == 0);
+    char x[33], y[33];
+    yb_file_id(p, x);
+    CHECK(put(p, "not an id") && (yb_file_id(p, y), strlen(y) == 32) && strcmp(x, y));   /* one that is no id: made again, and kept */
+    yb_file_id(p, x);
+    CHECK(!strcmp(x, y));
+    char *none = at(tmp, "no/such/machine.id");
+    yb_file_id(none, x);   /* nowhere to keep it: an id all the same */
+    CHECK(strlen(x) == 32);
+    free(none); free(p);
+}
+
 void test_fs(void) {
     char tmp[512];
     if (!unit_tmpdir(tmp, sizeof tmp, "ybase-fs")) { CHECK(!"a temporary folder"); return; }
@@ -241,6 +274,7 @@ void test_fs(void) {
     t_rename_remove(tmp);
     t_links(tmp);
     t_sweep(tmp);
+    t_file_id(tmp);
 #ifdef _WIN32
     t_held(tmp);
     t_long(tmp);

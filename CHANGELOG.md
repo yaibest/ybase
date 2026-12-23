@@ -8,6 +8,9 @@
   is, with the reason `core-trash-no-bin`; the shell deleted it for good and said "done". IFileOperation instead of
   SHFileOperation (links ole32, uuid). A program that shows ybase's reasons needs words for the new id.
 
+- `yb_machine_id`: processes starting together agree on it (each made its own, the last one written won). `yb_file_id`,
+  new: an id kept in a file, made once.
+
 ## 0.5.0 (2026-12-23)
 
 - `yb_fs_write_atomic_nosync`: whole or as it was for whoever reads it, not synced (a file made again before each use).
