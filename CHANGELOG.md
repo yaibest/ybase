@@ -10,6 +10,7 @@
   `yb_md_link`, `yb_md_lines`, `yb_md_tick`), blocks put in; `yb_md_plain`, Markdown as plain words.
 - `text/mdcells.h`: a table edited by cell: Tab and Return's steps, rows, columns, alignment, a spreadsheet's cells as a table.
   `test_mdedit`, `fuzz_mdedit`.
+- `text/mdhtml.h`: HTML from the clipboard as Markdown (`yb_md_from_html`; translated from Winc). `test_mdhtml`, `fuzz_mdhtml`.
 
 ## 0.5.1 (2026-12-23)
 
